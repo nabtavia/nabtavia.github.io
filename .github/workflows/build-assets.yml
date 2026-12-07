@@ -1,0 +1,33 @@
+name: build-assets
+on:
+  push:
+    paths:
+      - 'assets/*.b64'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inputs
+        id: check
+        run: |
+          if [ -f assets/logo.webp.b64 ] && [ -f assets/og.jpg.b64 ]; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build assets
+        if: steps.check.outputs.ok == '1'
+        run: |
+          base64 -d assets/logo.webp.b64 > logo.webp
+          base64 -d assets/og.jpg.b64 > og.jpg
+          curl -sSL -o Changa.ttf 'https://raw.githubusercontent.com/google/fonts/main/ofl/changa/Changa%5Bwght%5D.ttf'
+          rm -rf assets
+          rm -f .github/workflows/build-assets.yml
+          git config user.name 'nabtavia'
+          git config user.email 'nabtavia@gmail.com'
+          git add -A
+          git commit -m 'Add site assets'
+          git push
